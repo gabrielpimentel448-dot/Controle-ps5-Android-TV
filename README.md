@@ -9,5 +9,5 @@
 ```bash
 unzip GameUniverse_Controle_V9_TVPair_Termux_GitHub.zip -d gameuniverse-controle
 cd gameuniverse-controle
-./push_to_github.sh https://github.com/SEU_USUARIO/SEU_REPO.git
+./push_to_github.sh https://github.com/gabrielpimentel448-dot/Controle-ps5-Android-TV
 ```
