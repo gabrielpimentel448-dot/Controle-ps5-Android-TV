@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Game Universe Controle V8 Pro</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:root{
+  --ps-light:#0070D1;
+  --depth:7px;
+}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;
+  /* Fundo branco acinzentado limpo e refinado (sem imagem de fundo) */
+  background:radial-gradient(ellipse at 50% 45%,#F3F5F8 0%,#E5E9F0 62%,#D7DDE7 100%);
+  color:#111827;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  overflow:hidden;touch-action:none;
+}
+.canvas{
+  position:relative;width:100%;height:100%;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:10px 18px 8px;
+}
+
+/* Barra superior discreta de telemetria (status + bateria + luz DualSense) */
+.status-strip{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(15,23,42,.1);
+  padding:4px 14px;border-radius:999px;
+  box-shadow:0 4px 12px rgba(15,23,42,.08);
+  backdrop-filter:blur(8px);
+  z-index:10;font-size:11px;font-weight:700;color:#334155;
+}
+.st-dot{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,.6)}
+.st-dot.on{background:#16a34a;box-shadow:0 0 8px rgba(22,163,74,.7)}
+.light-dot{width:11px;height:11px;border-radius:50%;background:var(--ps-light);box-shadow:0 0 8px var(--ps-light);border:1.5px solid #fff}
+
+/* ============================================================
+   BOTOES L2 / L1 (ESQUERDA) e R2 / R1 (DIREITA) - FORMATO PETALA/GOTA 3D PRETO
+   Fiel as imagens 239971.jpg / 239970.png / 239966.jpg
+   ============================================================ */
+.shoulder-zone{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  width:100%;height:112px;position:relative;z-index:5;
+}
+.shoulder-pair{
+  position:relative;width:160px;height:112px;
+}
+
+/* Forma de gota/petala 3D preta */
+.petal-trig{
+  position:absolute;width:66px;height:66px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#2b303a 0%,#14171e 55%,#07080b 100%);
+  border:1.5px solid rgba(255,255,255,.16);
+  box-shadow:
+    0 var(--depth) 0 #040507,
+    0 12px 22px rgba(15,23,42,.36),
+    inset 0 2px 6px rgba(255,255,255,.22),
+    inset 0 -3px 6px rgba(0,0,0,.7);
+  transition:transform .05s,box-shadow .05s;
+}
+.petal-trig span{
+  color:#f8fafc;font-size:18px;font-weight:800;letter-spacing:.4px;
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+}
+
+/* L2: topo-esquerda apontando para baixo-direita */
+.t-l2{
+  top:2px;left:4px;
+  border-radius:50% 50% 10px 50%;
+  transform:rotate(0deg);
+}
+/* L1: logo abaixo-direita do L2, apontando para cima-esquerda */
+.t-l1{
+  top:42px;left:64px;
+  border-radius:10px 50% 50% 50%;
+}
+/* R2: topo-direita apontando para baixo-esquerda */
+.t-r2{
+  top:2px;right:4px;
+  border-radius:50% 50% 50% 10px;
+}
+/* R1: logo abaixo-esquerda do R2, apontando para cima-direita */
+.t-r1{
+  top:42px;right:64px;
+  border-radius:50% 10px 50% 50%;
+}
+
+.petal-trig.pressed{
+  transform:translateY(4px) scale(.93);
+  border-color:var(--ps-light);
+  box-shadow:
+    0 2px 0 #040507,
+    0 0 18px var(--ps-light),
+    inset 0 2px 8px rgba(255,255,255,.25);
+}
+
+/* ============================================================
+   AREA CENTRAL: D-PAD PETALA 3D PRETO | ANALOGICOS 3D PRETOS | BOTOES PS 3D PRETOS
+   ============================================================ */
+.middle-zone{
+  flex:1;display:flex;align-items:center;justify-content:space-between;
+  padding:0 4px;position:relative;z-index:4;
+}
+
+/* D-Pad em 4 petalas 3D pretas apontando para o centro (igual imagens) */
+.dpad-cluster{
+  position:relative;width:170px;height:170px;flex-shrink:0;
+}
+.dp-petal{
+  position:absolute;width:54px;height:54px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#2a2f39 0%,#13161d 55%,#07080b 100%);
+  border:1.5px solid rgba(255,255,255,.16);
+  box-shadow:
+    0 var(--depth) 0 #040507,
+    0 10px 18px rgba(15,23,42,.34),
+    inset 0 2px 5px rgba(255,255,255,.22);
+  color:#cbd5e1;font-size:13px;font-weight:900;
+  transition:transform .05s,box-shadow .05s;
+}
+.dp-up{top:4px;left:58px;border-radius:18px 18px 10px 10px;clip-path:polygon(12% 0,88% 0,100% 55%,50% 100%,0 55%)}
+.dp-down{bottom:4px;left:58px;border-radius:10px 10px 18px 18px;clip-path:polygon(50% 0,100% 45%,88% 100%,12% 100%,0 45%)}
+.dp-left{top:58px;left:4px;border-radius:18px 10px 10px 18px;clip-path:polygon(0 12%,55% 0,100% 50%,55% 100%,0 88%)}
+.dp-right{top:58px;right:4px;border-radius:10px 18px 18px 10px;clip-path:polygon(0 50%,45% 0,100% 12%,100% 88%,45% 100%)}
+.dp-petal.pressed{
+  transform:translateY(4px) scale(.92);
+  background:linear-gradient(145deg,#3b4252,#181c24);
+  color:#fff;
+  box-shadow:0 2px 0 #040507,0 0 14px var(--ps-light);
+}
+
+/* Analogicos 3D Pretos (Estilo DualSense Console) */
+.sticks-bridge{
+  flex:1;display:flex;align-items:flex-end;justify-content:center;gap:42px;
+  padding-bottom:6px;
+}
+.stick-unit{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+.stick-well{
+  width:116px;height:116px;border-radius:50%;position:relative;
+  background:radial-gradient(circle at 50% 50%,#090b0f 45%,#1a1e26 84%,#2a303d 100%);
+  border:2px solid rgba(15,23,42,.28);
+  box-shadow:
+    inset 0 10px 20px rgba(0,0,0,.92),
+    0 6px 16px rgba(15,23,42,.24),
+    0 0 0 2px rgba(255,255,255,.6);
+}
+.stick-led{
+  position:absolute;inset:7px;border-radius:50%;
+  border:1.5px solid var(--ps-light);opacity:.55;
+  box-shadow:0 0 10px var(--ps-light);pointer-events:none;
+}
+.stick-cap{
+  width:56px;height:56px;border-radius:50%;position:absolute;
+  left:28px;top:28px;pointer-events:none;
+  background:radial-gradient(circle at 38% 30%,#3d4452 0%,#1a1e26 48%,#090b0f 100%);
+  border:2px solid #475061;
+  box-shadow:
+    0 8px 16px rgba(0,0,0,.85),
+    inset 0 4px 7px rgba(255,255,255,.24),
+    inset 0 -5px 8px rgba(0,0,0,.8);
+}
+.stick-cap::after{
+  content:'';position:absolute;inset:9px;border-radius:50%;
+  background:radial-gradient(circle at 60% 65%,#2b313d,#0c0e13);
+  border:1px solid rgba(255,255,255,.1);
+}
+.l3r3-pill{
+  padding:3px 12px;border-radius:999px;font-size:10px;font-weight:800;
+  background:linear-gradient(180deg,#252a34,#101319);color:#e2e8f0;
+  border:1px solid rgba(255,255,255,.15);
+  box-shadow:0 3px 0 #040507,0 4px 8px rgba(15,23,42,.22);
+}
+.l3r3-pill.pressed{transform:translateY(2px);background:var(--ps-light);color:#fff}
+
+/* Botoes de Acao PlayStation 3D Pretos com cores oficiais (△ verde, ○ vermelho, ✕ azul, □ rosa) */
+.face-cluster{
+  position:relative;width:176px;height:176px;flex-shrink:0;
+}
+.ps-face{
+  position:absolute;width:58px;height:58px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 24%,#333946 0%,#151820 58%,#07080c 100%);
+  border:1.5px solid rgba(255,255,255,.18);
+  box-shadow:
+    0 var(--depth) 0 #040507,
+    0 12px 20px rgba(15,23,42,.36),
+    inset 0 4px 7px rgba(255,255,255,.24),
+    inset 0 -4px 8px rgba(0,0,0,.75);
+  transition:transform .05s,box-shadow .05s;
+}
+.ps-face svg{width:28px;height:28px;filter:drop-shadow(0 0 6px currentColor)}
+.f-tri{top:2px;left:59px;color:#22c55e}   /* Triangulo Verde PlayStation */
+.f-squ{top:59px;left:2px;color:#ec4899}   /* Quadrado Rosa PlayStation */
+.f-cir{top:59px;right:2px;color:#ef4444}  /* Bolinha Vermelha PlayStation */
+.f-cro{bottom:2px;left:59px;color:#3b82f6}/* X Azul PlayStation */
+
+.ps-face.pressed{
+  transform:translateY(5px) scale(.91);
+  border-color:currentColor;
+  box-shadow:
+    0 2px 0 #040507,
+    0 0 20px currentColor,
+    inset 0 2px 6px rgba(255,255,255,.3);
+}
+
+/* ============================================================
+   BARRA INFERIOR PLAYSTATION (Mic | SHARE | PS | OPTIONS | Config / Mover / Fechar)
+   Fiel as imagens 239971.jpg e 239970.png
+   ============================================================ */
+.bottom-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:4px 12px 2px;z-index:8;flex-shrink:0;
+}
+.bar-group{display:flex;align-items:center;gap:14px}
+
+.icon-btn{
+  width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.16);
+  background:linear-gradient(145deg,#2b303a,#101319);color:#f8fafc;
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;
+  box-shadow:0 4px 0 #040507,0 6px 12px rgba(15,23,42,.26);cursor:pointer;
+}
+.icon-btn.active{background:var(--ps-light);color:#fff}
+
+.pill-wrap{display:flex;flex-direction:column;align-items:center;gap:3px}
+.pill-lbl{font-size:9px;font-weight:900;letter-spacing:.7px;color:#475569}
+.ps-pill{
+  width:22px;height:36px;border-radius:999px;
+  background:linear-gradient(145deg,#2f3542,#10131a);
+  border:1.5px solid rgba(255,255,255,.18);
+  box-shadow:0 4px 0 #040507,0 6px 10px rgba(15,23,42,.28),inset 0 2px 4px rgba(255,255,255,.22);
+  transition:transform .05s;
+}
+.ps-pill.pressed{transform:translateY(3px) scale(.92);border-color:var(--ps-light);box-shadow:0 1px 0 #040507,0 0 12px var(--ps-light)}
+
+.ps-center-btn{
+  width:52px;height:52px;border-radius:50%;
+  background:radial-gradient(circle at 35% 25%,#323845,#12151c 62%,#06070a 100%);
+  border:2px solid var(--ps-light);
+  color:#fff;font-size:16px;font-weight:900;letter-spacing:.5px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 0 #040507,0 0 16px var(--ps-light),inset 0 3px 6px rgba(255,255,255,.24);
+  transition:transform .05s;
+}
+.ps-center-btn.pressed{transform:translateY(4px) scale(.92);box-shadow:0 2px 0 #040507,0 0 24px var(--ps-light)}
+
+.touch-mini{
+  padding:5px 14px;border-radius:10px;font-size:10px;font-weight:800;letter-spacing:.7px;
+  background:linear-gradient(180deg,#242934,#10131a);color:#cbd5e1;
+  border:1px solid rgba(255,255,255,.15);
+  box-shadow:0 4px 0 #040507,0 6px 10px rgba(15,23,42,.22);
+}
+.touch-mini.pressed{transform:translateY(2px);border-color:var(--ps-light);color:#fff}
+
+.edit-banner{
+  display:none;position:fixed;top:44px;left:50%;transform:translateX(-50%);
+  background:#111827;color:#facc15;font-size:11px;font-weight:800;
+  padding:5px 14px;border-radius:999px;z-index:30;box-shadow:0 6px 16px rgba(0,0,0,.35);
+}
+.edit-banner.on{display:block}
+
+/* ============================================================
+   MODAL DE CONFIGURACOES AVANCADAS (DualSense Triggers + Precisao + Conexoes)
+   ============================================================ */
+
+/* ============================================================
+   PLAYSTATION BLUE WAVE SETTINGS OVERLAY (V9 Pro + Pareamento TV)
+   ============================================================ */
+:root {
+  --ps-bg-deep: #001140;
+  --ps-bg-mid: #002b80;
+  --ps-bg-bright: #0043b8;
+  --ps-accent: #00a2ff;
+  --ps-white: #ffffff;
+  --ps-muted: rgba(255, 255, 255, 0.75);
+  --ps-hairline: rgba(255, 255, 255, 0.25);
+  --ps-selected-bg: #0066cc;
+  --ps-danger: #ff5b5b;
+  --ps-ok: #46f09f;
+}
+
+.ps-settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  background: linear-gradient(125deg, #001e70 0%, #0037a8 38%, #0045c4 66%, #001a66 100%);
+  color: var(--ps-white);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 300;
+  overflow: hidden;
+}
+.ps-settings-overlay.open { display: flex; flex-direction: column; }
+
+.ps-flow-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.ps-flow-bg svg { width: 100%; height: 100%; object-fit: cover; opacity: 0.78; }
+.ps-ribbon { transform-origin: center; animation: psDrift 18s ease-in-out infinite alternate; }
+.ps-ribbon-2 { animation: psDriftAlt 24s ease-in-out infinite alternate; }
+@keyframes psDrift {
+  0% { transform: translateY(0px) scaleX(1); opacity: 0.35; }
+  100% { transform: translateY(-16px) scaleX(1.03); opacity: 0.55; }
+}
+@keyframes psDriftAlt {
+  0% { transform: translateY(8px) scaleX(1.02); opacity: 0.22; }
+  100% { transform: translateY(-12px) scaleX(0.98); opacity: 0.42; }
+}
+
+.ps-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 26px 12px;
+}
+
+.ps-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ps-hairline);
+  flex-shrink: 0;
+}
+.ps-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ps-header-title {
+  font-size: clamp(0.95rem, 1.9vw, 1.45rem);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ps-header-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.ps-status-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ps-muted);
+  font-weight: 400;
+}
+.ps-status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--ps-danger);
+  box-shadow: 0 0 8px rgba(255, 91, 91, 0.8);
+  flex-shrink: 0;
+}
+.ps-status-dot.connected {
+  background: var(--ps-ok);
+  box-shadow: 0 0 10px rgba(70, 240, 159, 0.9);
+}
+.ps-status-text.disconnected { color: rgba(255, 255, 255, 0.8); }
+.ps-status-text.connected { color: var(--ps-ok); }
+
+.ps-btn-close {
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--ps-white);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 0;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ps-btn-close:hover { background: rgba(255, 255, 255, 0.16); border-color: #fff; }
+
+.ps-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 8px;
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.ps-tabs::-webkit-scrollbar { display: none; }
+.ps-tab {
+  background: transparent;
+  color: var(--ps-muted);
+  border: 2px solid transparent;
+  border-radius: 0;
+  padding: 7px 14px;
+  font-size: 0.84rem;
+  font-weight: 300;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+.ps-tab svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.88; }
+.ps-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+.ps-tab.active {
+  color: #fff;
+  font-weight: 400;
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.18);
+}
+
+.ps-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 2px 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.ps-tab-pane { display: none; animation: paneFade 0.18s ease; }
+.ps-tab-pane.active { display: block; }
+@keyframes paneFade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ps-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 4px;
+  border-bottom: 1px solid var(--ps-hairline);
+  flex-wrap: wrap;
+}
+.ps-row-info { flex: 1 1 240px; min-width: 200px; }
+.ps-row-title { font-size: 0.96rem; font-weight: 400; color: #fff; display: flex; align-items: center; gap: 8px; }
+.ps-row-sub { font-size: 0.78rem; color: var(--ps-muted); margin-top: 2px; font-weight: 300; }
+.ps-row-control { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; justify-content: flex-end; flex-wrap: wrap; }
+
+.ps-btn-group { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ps-option {
+  background: rgba(0, 14, 52, 0.35);
+  color: var(--ps-muted);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 0;
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  font-weight: 400;
+  cursor: pointer;
+  min-width: 80px;
+  text-align: center;
+}
+.ps-option.selected {
+  background: var(--ps-selected-bg);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 0 12px rgba(0, 162, 255, 0.45);
+}
+
+.ps-slider-wrap { display: flex; align-items: center; gap: 14px; width: 290px; max-width: 100%; }
+.ps-slider {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 4px;
+  background: rgba(255, 255, 255, 0.28);
+  outline: none; border-radius: 0; cursor: pointer;
+}
+.ps-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 6px; height: 20px; background: #fff; border: none; border-radius: 0;
+  box-shadow: 0 0 10px rgba(0, 195, 255, 0.95); cursor: pointer;
+}
+.ps-slider-value { font-size: 0.92rem; font-weight: 400; min-width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+
+.ps-input {
+  background: rgba(0, 14, 52, 0.52);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 0;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  min-width: 175px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.ps-input:focus { border-color: #fff; box-shadow: 0 0 12px rgba(0, 162, 255, 0.45); }
+.ps-input.code-input { letter-spacing: 0.16em; font-weight: 600; font-size: 1.05rem; min-width: 150px; }
+.ps-input.uri-input { min-width: 260px; text-align: left; font-size: 0.8rem; }
+
+.ps-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 0 10px;
+  flex-wrap: wrap;
+}
+.ps-action-btn {
+  background: rgba(0, 18, 66, 0.4);
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 0;
+  padding: 8px 18px;
+  font-size: 0.84rem;
+  font-weight: 400;
+  cursor: pointer;
+  min-width: 126px;
+}
+.ps-action-btn.primary {
+  background: var(--ps-selected-bg);
+  border-color: #fff;
+  box-shadow: 0 0 12px rgba(0, 162, 255, 0.4);
+}
+.ps-action-btn:hover { background: var(--ps-selected-bg); border-color: #fff; }
+
+.ps-pair-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 16, 62, 0.48);
+  flex-wrap: wrap;
+}
+.ps-pair-badge {
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.ps-pair-badge.paired { border-color: var(--ps-ok); color: var(--ps-ok); background: rgba(70, 240, 159, 0.12); }
+
+.ps-scan-box {
+  margin-top: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(0, 14, 52, 0.56);
+  padding: 10px 14px;
+  display: none;
+}
+.ps-scan-box.visible { display: block; }
+.ps-scan-title {
+  font-size: 0.78rem;
+  color: var(--ps-muted);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ps-device-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.84rem;
+}
+.ps-device-item:first-of-type { border-top: none; }
+.ps-device-meta { color: var(--ps-muted); font-size: 0.74rem; margin-top: 2px; }
+.ps-btn-mini {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 0;
+  padding: 5px 12px;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+.ps-btn-mini:hover { background: var(--ps-selected-bg); }
+
+.ps-footer {
+  border-top: 1px solid var(--ps-hairline);
+  padding-top: 10px;
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  font-size: 0.84rem;
+  color: var(--ps-muted);
+}
+.ps-footer-prompts { display: flex; align-items: center; gap: 18px; }
+.ps-prompt-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: #fff; cursor: pointer; background: none; border: none;
+  font-family: inherit; font-size: 0.84rem; font-weight: 300;
+}
+.ps-circle-icon {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.8);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.72rem;
+}
+.ps-circle-icon.x-btn { color: #9fcfff; border-color: #9fcfff; }
+.ps-circle-icon.o-btn { color: #ff8e8e; border-color: #ff8e8e; }
+
+.ps-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 52px;
+  z-index: 120;
+  background: rgba(0, 18, 64, 0.96);
+  color: #fff;
+  border: 1.5px solid #fff;
+  padding: 8px 14px;
+  font-size: 0.8rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: all 0.2s ease;
+}
+.ps-toast.show { opacity: 1; transform: translateY(0); }
+
+/* Visual style themes for controller */
+body.theme-ps4 .canvas { filter: contrast(1.04) saturate(0.92); }
+body.theme-minimal .canvas { filter: grayscale(0.25) brightness(1.04); }
+body.theme-contrast .canvas { filter: contrast(1.22) saturate(1.18); }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <!-- Telemetria discreta no topo -->
+  <div class="status-strip">
+    <span class="st-dot" id="connDot"></span>
+    <span id="connLabel">Desconectado</span>
+    <span>•</span>
+    <span class="light-dot" id="lightDot"></span>
+    <span id="batLabel">Bateria 100%</span>
+    <span>•</span>
+    <span id="telLabel">0 ms</span>
+  </div>
+
+  <div class="edit-banner" id="editBanner">MODO MOVER: arraste os botões e toque em ✥ para salvar</div>
+
+  <!-- TOPO: L2/L1 (Esquerda) e R2/R1 (Direita) em formato petala 3D preto -->
+  <div class="shoulder-zone">
+    <div class="shoulder-pair draggable" id="pairL">
+      <div class="petal-trig t-l2" data-key="L2"><span>L2</span></div>
+      <div class="petal-trig t-l1" data-key="L1"><span>L1</span></div>
+    </div>
+    <div class="shoulder-pair draggable" id="pairR">
+      <div class="petal-trig t-r2" data-key="R2"><span>R2</span></div>
+      <div class="petal-trig t-r1" data-key="R1"><span>R1</span></div>
+    </div>
+  </div>
+
+  <!-- CENTRO: D-Pad 3D Preto | Analogicos 3D Pretos | Botoes PlayStation 3D Pretos -->
+  <div class="middle-zone">
+    <!-- D-Pad 4 Petalas Pretas -->
+    <div class="dpad-cluster draggable" id="dpadBox">
+      <div class="dp-petal dp-up" data-key="UP">▲</div>
+      <div class="dp-petal dp-left" data-key="LEFT">◀</div>
+      <div class="dp-petal dp-right" data-key="RIGHT">▶</div>
+      <div class="dp-petal dp-down" data-key="DOWN">▼</div>
+    </div>
+
+    <!-- Analogicos 3D Pretos (Movimentacao + Mira) -->
+    <div class="sticks-bridge" id="sticksBridge">
+      <div class="stick-unit draggable" id="stickLBox">
+        <div class="stick-well" id="stickL">
+          <div class="stick-led"></div>
+          <div class="stick-cap" id="knobL"></div>
+        </div>
+        <div class="l3r3-pill" data-key="L3">L3</div>
+      </div>
+
+      <div class="stick-unit draggable" id="stickRBox">
+        <div class="stick-well" id="stickR">
+          <div class="stick-led"></div>
+          <div class="stick-cap" id="knobR"></div>
+        </div>
+        <div class="l3r3-pill" data-key="R3">R3</div>
+      </div>
+    </div>
+
+    <!-- Botoes PlayStation 3D Pretos com cores oficiais (△ ○ ✕ □) -->
+    <div class="face-cluster draggable" id="faceBox">
+      <div class="ps-face f-tri" data-key="TRIANGLE" aria-label="Triângulo">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><polygon points="16,5 28,26 4,26"/></svg>
+      </div>
+      <div class="ps-face f-squ" data-key="SQUARE" aria-label="Quadrado">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><rect x="6" y="6" width="20" height="20" rx="1.5"/></svg>
+      </div>
+      <div class="ps-face f-cir" data-key="CIRCLE" aria-label="Bolinha">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2"><circle cx="16" cy="16" r="10.5"/></svg>
+      </div>
+      <div class="ps-face f-cro" data-key="CROSS" aria-label="X">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><line x1="7" y1="7" x2="25" y2="25"/><line x1="25" y1="7" x2="7" y2="25"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR: Mic | SHARE | Touchpad | PS | OPTIONS | Config / Mover / Desconectar -->
+  <div class="bottom-bar">
+    <div class="bar-group">
+      <button class="icon-btn" id="btnMic" onclick="toggleMic()" title="Microfone">🎤</button>
+      <div class="pill-wrap">
+        <span class="pill-lbl">SHARE</span>
+        <div class="ps-pill" data-key="SHARE"></div>
+      </div>
+    </div>
+
+    <div class="bar-group">
+      <div class="touch-mini" data-key="TOUCHPAD">TOUCHPAD</div>
+      <div class="ps-center-btn" data-key="PS">PS</div>
+      <div class="pill-wrap">
+        <span class="pill-lbl">OPTIONS</span>
+        <div class="ps-pill" data-key="OPTIONS"></div>
+      </div>
+    </div>
+
+    <div class="bar-group">
+      <button class="icon-btn" id="btnQuickPair" onclick="openModal('pairing')" title="Parear TV Wi-Fi">📡</button>
+      <button class="icon-btn" onclick="openModal('triggers')" title="Configurações">⚙</button>
+      <button class="icon-btn" id="btnMove" onclick="toggleEdit()" title="Mover Botões">✥</button>
+      <button class="icon-btn" onclick="disconnectAll()" title="Desconectar">✕</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     PAINEL PLAYSTATION BLUE WAVE (CONFIGURACOES + PAREAMENTO TV WI-FI)
+     ============================================================ -->
+<div class="ps-settings-overlay" id="psSettingsOverlay" role="dialog" aria-modal="true" aria-label="Configurações Game Universe Controle">
+  <div class="ps-flow-bg" aria-hidden="true">
+    <svg viewBox="0 0 1440 810" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="ribbonGrad1" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#0052d4" stop-opacity="0.05" />
+          <stop offset="48%" stop-color="#0095ff" stop-opacity="0.5" />
+          <stop offset="100%" stop-color="#00d2ff" stop-opacity="0.08" />
+        </linearGradient>
+        <linearGradient id="ribbonGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#001b6b" stop-opacity="0.1" />
+          <stop offset="55%" stop-color="#1e7bff" stop-opacity="0.35" />
+          <stop offset="100%" stop-color="#003ea8" stop-opacity="0.05" />
+        </linearGradient>
+      </defs>
+      <path class="ps-ribbon" d="M 480,810 C 560,520 710,180 1220,0 L 1360,0 C 830,190 660,530 560,810 Z" fill="url(#ribbonGrad1)" />
+      <path class="ps-ribbon-2" d="M 380,810 C 510,490 730,220 1440,80 L 1440,175 C 790,295 590,545 480,810 Z" fill="url(#ribbonGrad2)" />
+    </svg>
+  </div>
+
+  <div class="ps-shell">
+    <header class="ps-header">
+      <div class="ps-header-left">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6.5 6h11A4.5 4.5 0 0 1 22 10.5v2.8a3.2 3.2 0 0 1-5.46 2.26L14.5 13.5h-5l-2.04 2.06A3.2 3.2 0 0 1 2 13.3v-2.8A4.5 4.5 0 0 1 6.5 6zm.5 3v1.5H5.5V12H7v1.5h1.5V12H10v-1.5H8.5V9H7zm9.5.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>
+        </svg>
+        <h1 class="ps-header-title">Game Universe Controle • V9 Pro DualSense</h1>
+      </div>
+
+      <div class="ps-header-right">
+        <div class="ps-status-strip">
+          <span class="ps-status-dot" id="psStatusDot"></span>
+          <span class="ps-status-text disconnected" id="psStatusText">Desconectado</span>
+          <span>•</span>
+          <span id="psBatLabel">Bateria 100%</span>
+          <span>•</span>
+          <span id="psTriggerSummary">L2: Feedback | R2: Weapon</span>
+        </div>
+        <button type="button" class="ps-btn-close" id="btnCloseSettings" onclick="closeModal()">
+          <span>FECHAR</span>
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="ps-tabs" role="tablist" aria-label="Configurações do controle">
+      <button type="button" class="ps-tab active" role="tab" aria-selected="true" data-tab="pairing" onclick="switchTab('pairing')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="14" rx="1.5"/>
+          <path d="M8 21h8M12 18v3"/>
+          <path d="M8.5 10.5a5 5 0 0 1 7 0"/>
+          <circle cx="12" cy="13" r="1"/>
+        </svg>
+        <span>Pareamento TV Wi-Fi</span>
+      </button>
+
+      <button type="button" class="ps-tab" role="tab" aria-selected="false" data-tab="triggers" onclick="switchTab('triggers')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M5 7h10l3 5v5a2 2 0 0 1-2 2H8a3 3 0 0 1-3-3V7z"/>
+          <path d="M8 11h6"/>
+        </svg>
+        <span>Gatilhos L2 / R2</span>
+      </button>
+
+      <button type="button" class="ps-tab" role="tab" aria-selected="false" data-tab="analogs" onclick="switchTab('analogs')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="8" r="3.5"/>
+          <path d="M12 11.5V16"/>
+          <rect x="5" y="16" width="14" height="4" rx="1"/>
+        </svg>
+        <span>Precisão Analógicos</span>
+      </button>
+
+      <button type="button" class="ps-tab" role="tab" aria-selected="false" data-tab="bluetooth" onclick="switchTab('bluetooth')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/>
+        </svg>
+        <span>Bluetooth / Wi-Fi</span>
+      </button>
+
+      <button type="button" class="ps-tab" role="tab" aria-selected="false" data-tab="size3d" onclick="switchTab('size3d')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2l8 4.5v11L12 22l-8-4.5v-11L12 2z"/>
+          <path d="M12 22V11"/>
+          <path d="M20 6.5l-8 4.5-8-4.5"/>
+        </svg>
+        <span>Tamanho &amp; 3D</span>
+      </button>
+    </nav>
+
+    <main class="ps-main">
+      <!-- ABA 0: PAREAMENTO TV WI-FI (MESMA REDE IP + CODIGO DE 6 DIGITOS) -->
+      <section class="ps-tab-pane active" id="pane-pairing" role="tabpanel">
+        <div class="ps-pair-banner">
+          <div>
+            <div style="font-size:0.92rem;font-weight:400;">Pareamento Direto com App Games TV (Mesma Rede Wi-Fi)</div>
+            <div style="font-size:0.76rem;color:var(--ps-muted);margin-top:2px;">
+              IP Wi-Fi do Celular: <strong id="localWifiIpLbl" style="color:#fff;">Detectando...</strong> •
+              Status: <span id="pairLiveMsg">Aguardando busca ou código da TV</span>
+            </div>
+          </div>
+          <span class="ps-pair-badge" id="pairBadge">NÃO PAREADO</span>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Procurar TV e App Games na Mesma Rede Wi-Fi</div>
+            <div class="ps-row-sub">Escaneia o IP da sua rede Wi-Fi local em busca do aplicativo da TV Philco 40"</div>
+          </div>
+          <div class="ps-row-control">
+            <button type="button" class="ps-action-btn primary" id="btnActivateWifiScan" onclick="startTvWifiScan()">Ativar Busca Wi-Fi</button>
+          </div>
+        </div>
+
+        <div class="ps-scan-box" id="tvScanBox">
+          <div class="ps-scan-title">
+            <span>Dispositivos e Apps TV Games encontrados na mesma rede Wi-Fi</span>
+            <span id="tvScanStatus">Pronto</span>
+          </div>
+          <div id="tvScanList"></div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">IP e Porta da TV (Mesmo Wi-Fi)</div>
+            <div class="ps-row-sub">Endereço exibido no painel de pareamento do app da TV (ex: 192.168.1.100:5000)</div>
+          </div>
+          <div class="ps-row-control">
+            <input type="text" class="ps-input" id="pairIpPort" value="192.168.1.100:5000" placeholder="192.168.1.100:5000" />
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Número da TV e Código de Pareamento (6 dígitos)</div>
+            <div class="ps-row-sub">Digite o número da TV (TV-40) e o código XXX-XXX gerado no aplicativo da TV</div>
+          </div>
+          <div class="ps-row-control">
+            <input type="text" class="ps-input" id="pairTvNumber" value="TV-40" style="min-width:96px;max-width:110px;" aria-label="Número da TV" />
+            <input type="text" class="ps-input code-input" id="pairCodeInput" maxlength="7" placeholder="482-915" aria-label="Código de 6 dígitos" />
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Link Rápido da TV (ps5pair://)</div>
+            <div class="ps-row-sub">Opcional: cole o link copiado do app TV para preencher IP, TV e código automaticamente</div>
+          </div>
+          <div class="ps-row-control">
+            <input type="text" class="ps-input uri-input" id="pairUriInput" placeholder="ps5pair://192.168.1.100:5000?tv=TV-40&code=482-915" />
+            <button type="button" class="ps-btn-mini" onclick="parseAndFillPairUri()">Ler Link</button>
+          </div>
+        </div>
+
+        <div class="ps-actions-row">
+          <button type="button" class="ps-action-btn primary" id="btnPairNow" onclick="pairWithTvNow()">Parear e Ativar Controle</button>
+          <button type="button" class="ps-action-btn" id="btnTestPairCross" onclick="testPairButton()">Testar Botão ✕ na TV</button>
+          <button type="button" class="ps-action-btn" onclick="disconnectAll()">Desconectar TV</button>
+        </div>
+      </section>
+
+      <!-- ABA 1: GATILHOS L2 / R2 -->
+      <section class="ps-tab-pane" id="pane-triggers" role="tabpanel">
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Trigger Mode (DualSense Adaptive Effect)</div>
+            <div class="ps-row-sub">Modo selecionado: <strong id="activeTriggerModeLabel" style="font-weight:500;color:#fff;">Vibration</strong></div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-btn-group" id="triggerModeGroup">
+              <button type="button" class="ps-option selected" data-mode="Vibration" onclick="selectTriggerMode('Vibration')">Vibration</button>
+              <button type="button" class="ps-option" data-mode="Feedback" onclick="selectTriggerMode('Feedback')">Feedback</button>
+              <button type="button" class="ps-option" data-mode="Weapon" onclick="selectTriggerMode('Weapon')">Weapon</button>
+              <button type="button" class="ps-option" data-mode="Off" onclick="selectTriggerMode('Off')">Off</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Start Position</div>
+            <div class="ps-row-sub">Posição inicial do efeito adaptativo</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-slider-wrap">
+              <input type="range" class="ps-slider" id="slStart" min="0" max="100" value="23" />
+              <span class="ps-slider-value" id="vStart">0.23</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Amplitude / Força Resistiva</div>
+            <div class="ps-row-sub">Intensidade do efeito nos gatilhos L2 / R2</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-slider-wrap">
+              <input type="range" class="ps-slider" id="slAmp" min="0" max="100" value="36" />
+              <span class="ps-slider-value" id="vAmp">0.36</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Frequency</div>
+            <div class="ps-row-sub">Frequência da vibração do gatilho</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-slider-wrap">
+              <input type="range" class="ps-slider" id="slFreq" min="1" max="100" value="5" />
+              <span class="ps-slider-value" id="vFreq">0.05</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-actions-row">
+          <button type="button" class="ps-action-btn primary" onclick="confirmTrigger('L2')">Confirm for L2</button>
+          <button type="button" class="ps-action-btn primary" onclick="confirmTrigger('R2')">Confirm for R2</button>
+          <button type="button" class="ps-action-btn" onclick="triggerHaptic('L2');showToast('Testando L2')">Testar L2</button>
+          <button type="button" class="ps-action-btn" onclick="triggerHaptic('R2');showToast('Testando R2')">Testar R2</button>
+        </div>
+      </section>
+
+      <!-- ABA 2: PRECISAO ANALOGICOS -->
+      <section class="ps-tab-pane" id="pane-analogs" role="tabpanel">
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Analog Curve (Curva de Resposta)</div>
+            <div class="ps-row-sub">Perfil de aceleração dos analógicos esquerdo e direito</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-btn-group" id="analogCurveGroup">
+              <button type="button" class="ps-option" data-curve="LINEAR" onclick="selectAnalogCurve('LINEAR',this)">Linear</button>
+              <button type="button" class="ps-option selected" data-curve="PRECISION" onclick="selectAnalogCurve('PRECISION',this)">Precisão</button>
+              <button type="button" class="ps-option" data-curve="DYNAMIC_S" onclick="selectAnalogCurve('DYNAMIC_S',this)">Rápida</button>
+              <button type="button" class="ps-option" data-curve="INSTANT" onclick="selectAnalogCurve('INSTANT',this)">FPS Pro</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Deadzone (Zona Morta)</div>
+            <div class="ps-row-sub">Zona morta central dos analógicos L3 / R3</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-slider-wrap">
+              <input type="range" class="ps-slider" id="slInDz" min="0" max="45" value="12" />
+              <span class="ps-slider-value" id="vInDz">0.12</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Sensibilidade</div>
+            <div class="ps-row-sub">Multiplicador de resposta dos analógicos</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-slider-wrap">
+              <input type="range" class="ps-slider" id="slSens" min="50" max="200" value="125" />
+              <span class="ps-slider-value" id="vSens">1.25</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Suavização / Anti-Drift</div>
+            <div class="ps-row-sub">Filtro de estabilidade do ponto central</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-slider-wrap">
+              <input type="range" class="ps-slider" id="slSmooth" min="15" max="100" value="55" />
+              <span class="ps-slider-value" id="vSmooth">0.55</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-actions-row">
+          <button type="button" class="ps-action-btn primary" onclick="applyPrecision('L3')">Aplicar L3</button>
+          <button type="button" class="ps-action-btn primary" onclick="applyPrecision('R3')">Aplicar R3</button>
+          <button type="button" class="ps-action-btn" onclick="calibrateCenter()">Calibrar Centro</button>
+          <button type="button" class="ps-action-btn" onclick="resetAnalogs()">Resetar Padrão</button>
+        </div>
+      </section>
+
+      <!-- ABA 3: BLUETOOTH / WI-FI (SEM SERVIDOR PROPRIO) -->
+      <section class="ps-tab-pane" id="pane-bluetooth" role="tabpanel">
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Modo de Conexão Secundário</div>
+            <div class="ps-row-sub">Canal direto via Bluetooth HID ou Wi-Fi UDP/TCP na mesma rede</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-btn-group" id="connModeGroup">
+              <button type="button" class="ps-option selected" data-conn="WIFI_PAIR" onclick="selectConnMode('WIFI_PAIR',this)">Wi-Fi TV Pair</button>
+              <button type="button" class="ps-option" data-conn="BLUETOOTH" onclick="selectConnMode('BLUETOOTH',this)">Bluetooth HID</button>
+              <button type="button" class="ps-option" data-conn="WIFI_UDP" onclick="selectConnMode('WIFI_UDP',this)">Wi-Fi UDP</button>
+              <button type="button" class="ps-option" data-conn="WIFI_TCP" onclick="selectConnMode('WIFI_TCP',this)">Wi-Fi TCP</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">IP da Android TV (Mesmo Wi-Fi)</div>
+            <div class="ps-row-sub">Endereço IP local da TV Philco 40" na sua rede</div>
+          </div>
+          <div class="ps-row-control">
+            <input type="text" class="ps-input" id="tvIp" value="192.168.1.100" aria-label="IP da TV" />
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Porta de Comunicação</div>
+            <div class="ps-row-sub">Padrão 5000 (mesma porta do pareamento da TV Games)</div>
+          </div>
+          <div class="ps-row-control">
+            <input type="number" class="ps-input" id="tvPort" value="5000" min="1024" max="65535" aria-label="Porta" />
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Perfil de Mapeamento</div>
+            <div class="ps-row-sub">Layout de teclas enviado para a TV</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-btn-group" id="profileGroup">
+              <button type="button" class="ps-option selected" data-profile="PS5" onclick="selectProfile('PS5',this)">PlayStation</button>
+              <button type="button" class="ps-option" data-profile="ANDROID_TV" onclick="selectProfile('ANDROID_TV',this)">Android TV</button>
+              <button type="button" class="ps-option" data-profile="XBOX" onclick="selectProfile('XBOX',this)">Xbox</button>
+              <button type="button" class="ps-option" data-profile="PPSSPP" onclick="selectProfile('PPSSPP',this)">PPSSPP</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-actions-row">
+          <button type="button" class="ps-action-btn primary" onclick="connectSelectedChannel()">Conectar Agora</button>
+          <button type="button" class="ps-action-btn" onclick="switchTab('pairing');startTvWifiScan()">Buscar TV no Wi-Fi</button>
+          <button type="button" class="ps-action-btn" onclick="disconnectAll()">Desconectar</button>
+        </div>
+      </section>
+
+      <!-- ABA 4: TAMANHO & 3D -->
+      <section class="ps-tab-pane" id="pane-size3d" role="tabpanel">
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Estilo Visual do Controle</div>
+            <div class="ps-row-sub">Aparência do gamepad virtual exibido na tela</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-btn-group" id="visualStyleGroup">
+              <button type="button" class="ps-option selected" data-style="dualsense" onclick="selectVisualStyle('dualsense',this)">DualSense 3D</button>
+              <button type="button" class="ps-option" data-style="ps4" onclick="selectVisualStyle('ps4',this)">PS4 Clássico</button>
+              <button type="button" class="ps-option" data-style="minimal" onclick="selectVisualStyle('minimal',this)">Minimalista</button>
+              <button type="button" class="ps-option" data-style="contrast" onclick="selectVisualStyle('contrast',this)">Alto Contraste</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Tamanho dos Botões</div>
+            <div class="ps-row-sub">Escala dos botões e analógicos na tela</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-slider-wrap">
+              <input type="range" class="ps-slider" id="slBtnSz" min="65" max="135" value="100" />
+              <span class="ps-slider-value" id="vBtnSz">100%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Profundidade 3D &amp; Sombras</div>
+            <div class="ps-row-sub">Intensidade do relevo e iluminação 3D</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-slider-wrap">
+              <input type="range" class="ps-slider" id="slDepth" min="0" max="14" value="7" />
+              <span class="ps-slider-value" id="vDepth">7px</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-row">
+          <div class="ps-row-info">
+            <div class="ps-row-title">Vibração Háptica</div>
+            <div class="ps-row-sub">Intensidade da resposta tátil ao toque</div>
+          </div>
+          <div class="ps-row-control">
+            <div class="ps-slider-wrap">
+              <input type="range" class="ps-slider" id="slHapticGlob" min="0" max="100" value="70" />
+              <span class="ps-slider-value" id="vHapticGlob">0.70</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-actions-row">
+          <button type="button" class="ps-action-btn primary" onclick="applyLayout();showToast('Layout aplicado ao controle')">Aplicar Layout</button>
+          <button type="button" class="ps-action-btn" onclick="closeModal();toggleEdit()">Editar Posições</button>
+          <button type="button" class="ps-action-btn" onclick="toggleFullscreen()">Tela Cheia</button>
+          <button type="button" class="ps-action-btn" onclick="resetLayout()">Resetar Padrão</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="ps-footer">
+      <div class="ps-footer-prompts">
+        <button type="button" class="ps-prompt-item" onclick="applyLayout();closeModal();showToast('Configurações salvas')">
+          <span class="ps-circle-icon x-btn" aria-hidden="true">✕</span>
+          <span>Confirmar</span>
+        </button>
+        <button type="button" class="ps-prompt-item" onclick="closeModal()">
+          <span class="ps-circle-icon o-btn" aria-hidden="true">○</span>
+          <span>Voltar ao Controle</span>
+        </button>
+      </div>
+      <div id="psFooterHint">GameUniverse V9 • Wi-Fi TV Pair (CRC-8)</div>
+    </footer>
+  </div>
+</div>
+
+<div class="ps-toast" id="psToast" role="status" aria-live="polite"></div>
+
+<script>
+const lightPalette = ['#0070D1','#EC4899','#22C55E','#EF4444','#06B6D4','#F59E0B','#111827'];
+let lightIdx = 0;
+let editMode = false;
+let currentTrigMode = 'Vibration';
+let activeAnalogCurve = 'PRECISION';
+let activeConnMode = 'WIFI_PAIR';
+let webPairWs = null;
+let webPairBc = null;
+let isPairedTv = false;
+let pairedTvNum = 'TV-40';
+let pairedCleanCode = '';
+let lastWebBtns = {};
+
+const trigProfiles = {
+  L2: {mode:'Feedback', start:0.31, end:0.57, strength:0.84, amp:0.36, freq:0.05},
+  R2: {mode:'Weapon',   start:0.20, end:0.57, strength:0.91, amp:0.36, freq:0.05}
+};
+
+const state = {
+  profile: 'PS5',
+  light: '#0070D1',
+  axes: {lx:0, ly:0, rx:0, ry:0},
+  buttons: {
+    CROSS:false, CIRCLE:false, SQUARE:false, TRIANGLE:false,
+    L1:false, R1:false, L2:false, R2:false,
+    L3:false, R3:false, SHARE:false, OPTIONS:false,
+    UP:false, DOWN:false, LEFT:false, RIGHT:false,
+    PS:false, TOUCHPAD:false, MIC:false
+  }
+};
+
+let toastTimer = null;
+function showToast(msg){
+  const el = document.getElementById('psToast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 2500);
+}
+
+function openModal(tabKey){
+  document.getElementById('psSettingsOverlay').classList.add('open');
+  if(typeof tabKey === 'string') switchTab(tabKey);
+  else if(typeof tabKey === 'number'){
+    const map = ['pairing','triggers','analogs','bluetooth','size3d'];
+    switchTab(map[tabKey] || 'pairing');
+  }
+  refreshLocalIp();
+}
+function closeModal(){
+  document.getElementById('psSettingsOverlay').classList.remove('open');
+}
+
+function switchTab(tabKey){
+  document.querySelectorAll('.ps-tab').forEach(btn=>{
+    const m = btn.dataset.tab === tabKey;
+    btn.classList.toggle('active', m);
+    btn.setAttribute('aria-selected', String(m));
+  });
+  document.querySelectorAll('.ps-tab-pane').forEach(p=>{
+    p.classList.toggle('active', p.id === 'pane-' + tabKey);
+  });
+}
+
+function updateSliderTrack(input){
+  const min = Number(input.min), max = Number(input.max), val = Number(input.value);
+  const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+  input.style.background = `linear-gradient(to right, #3cc4ff 0%, #ffffff ${pct}%, rgba(255,255,255,0.25) ${pct}%, rgba(255,255,255,0.25) 100%)`;
+}
+
+// CRC-8 (polinomio 0x07) identico ao app da TV e ao TvPairingClient.kt
+function computePairCrc8(data){
+  let crc = 0;
+  const bytes = new TextEncoder().encode(data);
+  for(const b of bytes){
+    crc ^= (b & 0xFF);
+    for(let i=0;i<8;i++){
+      crc = (crc & 0x80) ? (((crc << 1) ^ 0x07) & 0xFF) : ((crc << 1) & 0xFF);
+    }
+  }
+  return crc.toString(16).padStart(2,'0').toUpperCase();
+}
+
+// Auto-format XXX-XXX no campo de codigo
+document.getElementById('pairCodeInput').addEventListener('input', (e)=>{
+  const d = e.target.value.replace(/\D/g,'').slice(0,6);
+  e.target.value = d.length > 3 ? (d.slice(0,3) + '-' + d.slice(3)) : d;
+});
+
+function refreshLocalIp(){
+  if(window.AndroidBridge && window.AndroidBridge.getLocalWifiIp){
+    try{
+      const ip = window.AndroidBridge.getLocalWifiIp();
+      if(ip) window.onLocalWifiIp(ip);
+      return;
+    }catch(e){}
+  }
+  const el = document.getElementById('localWifiIpLbl');
+  if(el.textContent === 'Detectando...') el.textContent = 'Mesma Rede Wi-Fi (Navegador)';
+}
+
+function parseAndFillPairUri(){
+  const raw = document.getElementById('pairUriInput').value.trim();
+  if(!raw.startsWith('ps5pair://')){
+    showToast('Cole um link válido começando com ps5pair://');
+    return;
+  }
+  try{
+    const normalized = raw.replace(/^ps5pair:\/\//, 'http://');
+    const u = new URL(normalized);
+    const port = u.port || '5000';
+    const tv = u.searchParams.get('tv') || 'TV-40';
+    const code = u.searchParams.get('code') || '';
+    document.getElementById('pairIpPort').value = `${u.hostname}:${port}`;
+    document.getElementById('pairTvNumber').value = tv;
+    document.getElementById('pairCodeInput').value = code;
+    document.getElementById('tvIp').value = u.hostname;
+    document.getElementById('tvPort').value = port;
+    showToast(`Link lido: ${tv} (${u.hostname}:${port})`);
+  }catch(e){
+    showToast('Link ps5pair:// inválido');
+  }
+}
+
+const discoveredMap = new Map();
+function renderScanList(){
+  const list = document.getElementById('tvScanList');
+  list.innerHTML = '';
+  if(discoveredMap.size === 0){
+    list.innerHTML = '<div class="ps-device-item"><div><div>Nenhum dispositivo encontrado ainda</div><div class="ps-device-meta">Verifique se a TV e o celular estão no mesmo Wi-Fi e se o app Games TV está aberto.</div></div></div>';
+    return;
+  }
+  discoveredMap.forEach((item)=>{
+    const row = document.createElement('div');
+    row.className = 'ps-device-item';
+    row.innerHTML = `<div><div>${item.label}</div><div class="ps-device-meta">Wi-Fi Mesmo IP • ${item.ip}:${item.port} • App Games TV</div></div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ps-btn-mini';
+    btn.textContent = 'Selecionar';
+    btn.onclick = ()=>{
+      document.getElementById('pairIpPort').value = `${item.ip}:${item.port}`;
+      document.getElementById('tvIp').value = item.ip;
+      document.getElementById('tvPort').value = String(item.port);
+      showToast(`TV selecionada: ${item.ip}:${item.port}`);
+      savePrefs();
+    };
+    row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+
+function startTvWifiScan(){
+  const box = document.getElementById('tvScanBox');
+  box.classList.add('visible');
+  discoveredMap.clear();
+  const port = parseInt(document.getElementById('tvPort').value || '5000', 10) || 5000;
+  document.getElementById('tvScanStatus').textContent = 'Procurando na rede Wi-Fi...';
+  document.getElementById('tvScanList').innerHTML = '<div class="ps-device-item"><div><div>Escaneando sub-rede Wi-Fi local (porta '+port+')...</div><div class="ps-device-meta">Aguarde alguns segundos</div></div></div>';
+  showToast('Buscando dispositivo e app da TV no Wi-Fi...');
+
+  if(window.AndroidBridge && window.AndroidBridge.scanTvOnWifi){
+    window.AndroidBridge.scanTvOnWifi(port);
+  } else {
+    // Fallback em navegador/Canvas: sugere o IP configurado e tenta BroadcastChannel local
+    const curr = (document.getElementById('pairIpPort').value || '192.168.1.100:5000').split(':');
+    setTimeout(()=>{
+      window.onTvDeviceFound(curr[0] || '192.168.1.100', parseInt(curr[1]||'5000',10), 'Philco 40" Android TV (TV-40)');
+      window.onTvScanDone(1);
+    }, 650);
+  }
+}
+
+function pairWithTvNow(){
+  const addr = document.getElementById('pairIpPort').value.trim() || '192.168.1.100:5000';
+  const tv = document.getElementById('pairTvNumber').value.trim() || 'TV-40';
+  const rawCode = document.getElementById('pairCodeInput').value.trim();
+  const cleanCode = rawCode.replace(/\D/g,'');
+  if(cleanCode.length !== 6){
+    showToast('Digite os 6 dígitos do código exibido na TV.');
+    return;
+  }
+  const formatted = `${cleanCode.slice(0,3)}-${cleanCode.slice(3,6)}`;
+  pairedTvNum = tv;
+  pairedCleanCode = cleanCode;
+  savePrefs();
+
+  if(window.AndroidBridge && window.AndroidBridge.pairWithTv){
+    window.onTvPairStatus(true, false, `Conectando em ${addr} (${tv})...`);
+    window.AndroidBridge.pairWithTv(addr, tv, rawCode);
+    return;
+  }
+
+  // Fallback WebSocket direto no navegador (mesmo protocolo do TvPairingClient.kt)
+  const wsUrl = (addr.startsWith('ws://') || addr.startsWith('wss://')) ? addr : `ws://${addr}/ws/pair`;
+  try{ if(webPairWs) webPairWs.close(); }catch(e){}
+  window.onTvPairStatus(true, false, `Conectando em ${wsUrl}...`);
+  try{
+    webPairWs = new WebSocket(wsUrl);
+    webPairWs.onopen = ()=>{
+      const payload = {
+        type: 'pair_request',
+        tv: tv,
+        code: cleanCode,
+        device: 'GameUniverse Controle V9 (Web)',
+        crc: computePairCrc8(`${tv}|${formatted}|${addr}`)
+      };
+      webPairWs.send(JSON.stringify(payload));
+      window.onTvPairStatus(true, false, `Validando código ${formatted} na ${tv}...`);
+    };
+    webPairWs.onmessage = (ev)=>{
+      try{
+        const j = JSON.parse(ev.data);
+        if(j.type === 'pair_ack'){
+          if(j.ok) window.onTvPairStatus(true, true, `Pareado com sucesso na ${tv}!`);
+          else window.onTvPairStatus(true, false, j.error || 'Código inválido ou expirado.');
+        }
+      }catch(e){}
+    };
+    webPairWs.onerror = ()=>{
+      window.onTvPairStatus(false, false, 'Sem resposta no WebSocket Wi-Fi (verifique IP/porta da TV).');
+    };
+    webPairWs.onclose = ()=>{
+      if(isPairedTv) window.onTvPairStatus(false, false, 'Conexão encerrada com a TV.');
+    };
+  }catch(err){
+    window.onTvPairStatus(false, false, 'Erro ao abrir WebSocket: ' + err.message);
+  }
+}
+
+function testPairButton(){
+  if(window.AndroidBridge && window.AndroidBridge.sendPairTestButton){
+    window.AndroidBridge.sendPairTestButton('action');
+    triggerHaptic('CROSS');
+    showToast('Sinal ✕ (action) enviado para a TV!');
+    return;
+  }
+  if(webPairWs && webPairWs.readyState === 1 && isPairedTv){
+    webPairWs.send(JSON.stringify({type:'input', tv:pairedTvNum, code:pairedCleanCode, btn:'action', pressed:true}));
+    setTimeout(()=>webPairWs.send(JSON.stringify({type:'input', tv:pairedTvNum, code:pairedCleanCode, btn:'action', pressed:false})), 120);
+    showToast('Sinal ✕ (action) enviado para a TV!');
+  } else {
+    showToast('Pareie com a TV primeiro para testar o botão.');
+  }
+}
+
+function sendWebPairDiff(){
+  if(!webPairWs || webPairWs.readyState !== 1 || !isPairedTv) return;
+  const map = {
+    up: state.buttons.UP, down: state.buttons.DOWN, left: state.buttons.LEFT, right: state.buttons.RIGHT,
+    action: state.buttons.CROSS, back: state.buttons.CIRCLE, attack: state.buttons.SQUARE, dash: state.buttons.TRIANGLE,
+    pause: state.buttons.OPTIONS, l1: state.buttons.L1, r1: state.buttons.R1, l2: state.buttons.L2, r2: state.buttons.R2
+  };
+  for(const [k,v] of Object.entries(map)){
+    if(lastWebBtns[k] !== v){
+      webPairWs.send(JSON.stringify({type:'input', tv:pairedTvNum, code:pairedCleanCode, btn:k, pressed:v}));
+      lastWebBtns[k] = v;
+    }
+  }
+  webPairWs.send(JSON.stringify({
+    type:'input', tv:pairedTvNum, code:pairedCleanCode,
+    ax: state.axes.lx/100, ay: state.axes.ly/100,
+    l2: state.buttons.L2 ? 1 : 0, r2: state.buttons.R2 ? 1 : 0
+  }));
+}
+
+// Gatilhos L2 / R2
+function selectTriggerMode(mode){
+  currentTrigMode = mode;
+  document.getElementById('activeTriggerModeLabel').textContent = mode;
+  document.querySelectorAll('#triggerModeGroup .ps-option').forEach(b=>{
+    b.classList.toggle('selected', b.dataset.mode === mode);
+  });
+  showToast('Modo selecionado: ' + mode);
+}
+
+function confirmTrigger(side){
+  const p = {
+    mode: currentTrigMode,
+    start: +document.getElementById('slStart').value/100,
+    end: 0.57,
+    strength: +document.getElementById('slAmp').value/100,
+    amp: +document.getElementById('slAmp').value/100,
+    freq: +document.getElementById('slFreq').value/100
+  };
+  trigProfiles[side] = p;
+  document.getElementById('psTriggerSummary').textContent = `L2: ${trigProfiles.L2.mode} | R2: ${trigProfiles.R2.mode}`;
+  if(window.AndroidBridge && window.AndroidBridge.applyTriggerConfig){
+    window.AndroidBridge.applyTriggerConfig(side, p.mode, p.start, p.end, p.strength, p.amp, p.freq);
+  } else {
+    triggerHaptic(side);
+  }
+  savePrefs();
+  showToast(`Gatilho ${side} confirmado: ${p.mode}`);
+}
+
+// Analogicos
+function selectAnalogCurve(curve, el){
+  activeAnalogCurve = curve;
+  document.querySelectorAll('#analogCurveGroup .ps-option').forEach(b=>b.classList.remove('selected'));
+  if(el) el.classList.add('selected');
+  applyPrecision();
+}
+function applyPrecision(label){
+  const inDz = +document.getElementById('slInDz').value;
+  const sens = +document.getElementById('slSens').value;
+  const smooth = +document.getElementById('slSmooth').value;
+  if(window.AndroidBridge && window.AndroidBridge.applyStickPrecision){
+    window.AndroidBridge.applyStickPrecision(inDz/100, 0.96, activeAnalogCurve, 1.45, sens/100, sens/100, false, smooth/100);
+  }
+  savePrefs();
+  if(label) showToast(`${label} salvo • ${activeAnalogCurve}`);
+}
+function calibrateCenter(){
+  if(window.AndroidBridge && window.AndroidBridge.calibrateSticks) window.AndroidBridge.calibrateSticks();
+  triggerHaptic('PS');
+  showToast('Centro dos analógicos L3 / R3 calibrado');
+}
+function resetAnalogs(){
+  document.getElementById('slInDz').value = 12;
+  document.getElementById('slSens').value = 125;
+  document.getElementById('slSmooth').value = 55;
+  ['slInDz','slSens','slSmooth'].forEach(id=>document.getElementById(id).dispatchEvent(new Event('input')));
+  applyPrecision();
+  showToast('Analógicos restaurados para o padrão');
+}
+
+// Conexoes secundarias (sem servidor proprio)
+function selectConnMode(mode, el){
+  activeConnMode = mode;
+  document.querySelectorAll('#connModeGroup .ps-option').forEach(b=>b.classList.remove('selected'));
+  if(el) el.classList.add('selected');
+  showToast('Canal: ' + mode);
+}
+function selectProfile(prof, el){
+  state.profile = prof;
+  document.querySelectorAll('#profileGroup .ps-option').forEach(b=>b.classList.remove('selected'));
+  if(el) el.classList.add('selected');
+  savePrefs();
+  showToast('Perfil: ' + prof);
+}
+function connectSelectedChannel(){
+  if(activeConnMode === 'WIFI_PAIR'){
+    switchTab('pairing');
+    pairWithTvNow();
+    return;
+  }
+  if(activeConnMode === 'BLUETOOTH'){
+    if(window.AndroidBridge && window.AndroidBridge.connectBluetooth){
+      window.AndroidBridge.connectBluetooth(true);
+      closeModal();
+    } else showToast('Bluetooth HID disponível no app Android');
+    return;
+  }
+  const ip = document.getElementById('tvIp').value.trim();
+  const port = parseInt(document.getElementById('tvPort').value||'5000',10);
+  const tcp = (activeConnMode === 'WIFI_TCP');
+  if(window.AndroidBridge && window.AndroidBridge.connectWifi){
+    window.AndroidBridge.connectWifi(ip, port, 60, tcp);
+    closeModal();
+  } else {
+    showToast(`Wi-Fi ${tcp?'TCP':'UDP'} configurado para ${ip}:${port}`);
+  }
+}
+
+function disconnectAll(){
+  isPairedTv = false;
+  try{ if(webPairWs) webPairWs.close(); }catch(e){}
+  webPairWs = null;
+  if(window.AndroidBridge && window.AndroidBridge.disconnect) window.AndroidBridge.disconnect();
+  window.onTvPairStatus(false, false, 'Desconectado');
+  showToast('Conexão encerrada');
+}
+
+// Tamanho & 3D
+function selectVisualStyle(style, el){
+  document.querySelectorAll('#visualStyleGroup .ps-option').forEach(b=>b.classList.remove('selected'));
+  if(el) el.classList.add('selected');
+  document.body.classList.remove('theme-ps4','theme-minimal','theme-contrast');
+  if(style === 'ps4') document.body.classList.add('theme-ps4');
+  if(style === 'minimal') document.body.classList.add('theme-minimal');
+  if(style === 'contrast') document.body.classList.add('theme-contrast');
+  savePrefs();
+}
+function toggleFullscreen(){
+  if(!document.fullscreenElement && document.documentElement.requestFullscreen){
+    document.documentElement.requestFullscreen().catch(()=>{});
+  } else if(document.fullscreenElement && document.exitFullscreen){
+    document.exitFullscreen().catch(()=>{});
+  }
+}
+
+// Sliders binding
+function bindSlider(id, lblId, fmt, onChange){
+  const inp = document.getElementById(id);
+  const lbl = document.getElementById(lblId);
+  const sync = ()=>{
+    const v = Number(inp.value);
+    lbl.textContent = fmt(v);
+    updateSliderTrack(inp);
+    if(onChange) onChange(v);
+  };
+  inp.addEventListener('input', sync);
+  sync();
+}
+bindSlider('slStart', 'vStart', v=>(v/100).toFixed(2));
+bindSlider('slAmp', 'vAmp', v=>(v/100).toFixed(2));
+bindSlider('slFreq', 'vFreq', v=>(v/100).toFixed(2));
+bindSlider('slInDz', 'vInDz', v=>(v/100).toFixed(2), ()=>applyPrecision());
+bindSlider('slSens', 'vSens', v=>(v/100).toFixed(2), ()=>applyPrecision());
+bindSlider('slSmooth', 'vSmooth', v=>(v/100).toFixed(2), ()=>applyPrecision());
+bindSlider('slBtnSz', 'vBtnSz', v=>`${v}%`, ()=>applyLayout());
+bindSlider('slDepth', 'vDepth', v=>`${v}px`, ()=>applyLayout());
+bindSlider('slHapticGlob', 'vHapticGlob', v=>(v/100).toFixed(2));
+
+function triggerHaptic(key){
+  const g = +document.getElementById('slHapticGlob').value / 100;
+  if(g <= 0) return;
+  if(window.AndroidBridge && window.AndroidBridge.vibrateKey){
+    try{ window.AndroidBridge.vibrateKey(key, g, true); return; }catch(e){}
+  }
+  if(navigator.vibrate) navigator.vibrate(Math.round(20 * g));
+}
+
+function pushState(){
+  if(window.AndroidBridge && window.AndroidBridge.sendState){
+    try{ window.AndroidBridge.sendState(JSON.stringify(state)); }catch(e){}
+  } else {
+    sendWebPairDiff();
+  }
+}
+
+// Multi-touch nos botoes do DualSense
+document.querySelectorAll('[data-key]').forEach(el=>{
+  const key = el.getAttribute('data-key');
+  const down = e=>{
+    if(editMode) return;
+    e.preventDefault();
+    el.classList.add('pressed');
+    state.buttons[key] = true;
+    triggerHaptic(key);
+    pushState();
+  };
+  const up = ()=>{
+    if(editMode) return;
+    el.classList.remove('pressed');
+    state.buttons[key] = false;
+    pushState();
+  };
+  el.addEventListener('touchstart', down, {passive:false});
+  el.addEventListener('touchend', up);
+  el.addEventListener('touchcancel', up);
+  el.addEventListener('mousedown', down);
+  el.addEventListener('mouseup', up);
+  el.addEventListener('mouseleave', up);
+});
+
+function toggleMic(){
+  state.buttons.MIC = !state.buttons.MIC;
+  const b = document.getElementById('btnMic');
+  b.classList.toggle('active', state.buttons.MIC);
+  b.textContent = state.buttons.MIC ? '🔇' : '🎤';
+  triggerHaptic('SHARE');
+  pushState();
+}
+
+// Analogicos 3D multi-touch independentes
+function bindStick(wellId, capId, side){
+  const el = document.getElementById(wellId);
+  const cap = document.getElementById(capId);
+  let tid = null;
+  function move(cx, cy){
+    const r = el.getBoundingClientRect();
+    const ox = r.left + r.width/2, oy = r.top + r.height/2;
+    const maxR = r.width/2 - 26;
+    let dx = cx - ox, dy = cy - oy;
+    const d = Math.hypot(dx, dy);
+    if(d > maxR && d > 0){ dx = dx/d*maxR; dy = dy/d*maxR; }
+    cap.style.left = (r.width/2 - 28 + dx)+'px';
+    cap.style.top = (r.height/2 - 28 + dy)+'px';
+    const nx = Math.round(dx/maxR*100), ny = Math.round(dy/maxR*100);
+    if(side==='L'){ state.axes.lx = nx; state.axes.ly = ny; }
+    else { state.axes.rx = nx; state.axes.ry = ny; }
+    pushState();
+  }
+  function reset(){
+    tid = null;
+    cap.style.left='28px'; cap.style.top='28px';
+    if(side==='L'){ state.axes.lx=0; state.axes.ly=0; }
+    else { state.axes.rx=0; state.axes.ry=0; }
+    pushState();
+  }
+  el.addEventListener('touchstart', e=>{
+    if(editMode) return;
+    e.preventDefault();
+    const t = e.changedTouches[0]; tid = t.identifier; move(t.clientX, t.clientY);
+  }, {passive:false});
+  el.addEventListener('touchmove', e=>{
+    if(editMode || tid===null) return;
+    e.preventDefault();
+    for(const t of e.changedTouches){ if(t.identifier===tid){ move(t.clientX, t.clientY); break; } }
+  }, {passive:false});
+  el.addEventListener('touchend', e=>{ for(const t of e.changedTouches){ if(t.identifier===tid) reset(); } });
+  el.addEventListener('touchcancel', reset);
+}
+bindStick('stickL','knobL','L');
+bindStick('stickR','knobR','R');
+
+// Callbacks vindos do Kotlin nativo
+window.onLocalWifiIp = function(ip){
+  document.getElementById('localWifiIpLbl').textContent = ip || 'Sem Wi-Fi';
+};
+window.onTvDeviceFound = function(ip, port, label){
+  discoveredMap.set(`${ip}:${port}`, {ip, port, label});
+  document.getElementById('tvScanStatus').textContent = `${discoveredMap.size} encontrado(s)`;
+  renderScanList();
+};
+window.onTvScanDone = function(count){
+  document.getElementById('tvScanStatus').textContent = discoveredMap.size > 0
+    ? `${discoveredMap.size} encontrado(s)`
+    : 'Busca concluída (0 encontrados)';
+  renderScanList();
+};
+window.onTvPairStatus = function(connected, paired, msg){
+  isPairedTv = !!paired;
+  document.getElementById('pairLiveMsg').textContent = msg;
+  const badge = document.getElementById('pairBadge');
+  badge.textContent = paired ? `PAREADO • ${pairedTvNum}` : (connected ? 'CONECTANDO...' : 'NÃO PAREADO');
+  badge.classList.toggle('paired', !!paired);
+  const dot = document.getElementById('psStatusDot');
+  const txt = document.getElementById('psStatusText');
+  dot.classList.toggle('connected', !!paired);
+  txt.classList.toggle('connected', !!paired);
+  txt.classList.toggle('disconnected', !paired);
+  txt.textContent = paired ? `Pareado (${pairedTvNum})` : (connected ? 'Conectando...' : 'Desconectado');
+  document.getElementById('connDot').classList.toggle('on', !!paired);
+  document.getElementById('connLabel').textContent = msg;
+  document.getElementById('btnQuickPair').classList.toggle('active', !!paired);
+  if(paired){
+    showToast(`Controle pareado e ativo na ${pairedTvNum}!`);
+  }
+};
+window.onNativeStatus = function(msg, mode){
+  const on = (mode==='wifi'||mode==='bt');
+  document.getElementById('connDot').classList.toggle('on', on);
+  document.getElementById('connLabel').textContent = msg;
+  document.getElementById('psStatusDot').classList.toggle('connected', on);
+  const txt = document.getElementById('psStatusText');
+  txt.classList.toggle('connected', on);
+  txt.classList.toggle('disconnected', !on);
+  txt.textContent = on ? 'Conectado' : 'Desconectado';
+};
+window.onNativeTelemetry = function(rtt, loss){
+  document.getElementById('telLabel').textContent = `${rtt} ms • ${loss}%`;
+};
+window.onNativeBattery = function(pct){
+  document.getElementById('batLabel').textContent = `Bateria ${pct}%`;
+  document.getElementById('psBatLabel').textContent = `Bateria ${pct}%`;
+};
+
+// Modo Mover + Tamanho + Profundidade 3D
+function toggleEdit(){
+  editMode = !editMode;
+  document.getElementById('editBanner').classList.toggle('on', editMode);
+  document.getElementById('btnMove').classList.toggle('active', editMode);
+  if(!editMode) savePrefs();
+}
+document.querySelectorAll('.draggable').forEach((el, idx)=>{
+  el.dataset.did = el.id || ('d'+idx);
+  let sx=0, sy=0, ox=0, oy=0;
+  el.addEventListener('touchstart', e=>{
+    if(!editMode) return;
+    e.preventDefault();
+    const t = e.touches[0]; sx=t.clientX; sy=t.clientY;
+    ox=parseFloat(el.dataset.tx||'0'); oy=parseFloat(el.dataset.ty||'0');
+  }, {passive:false});
+  el.addEventListener('touchmove', e=>{
+    if(!editMode) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    el.dataset.tx = ox + (t.clientX - sx);
+    el.dataset.ty = oy + (t.clientY - sy);
+    applyTransform(el);
+  }, {passive:false});
+});
+function applyTransform(el){
+  const tx = parseFloat(el.dataset.tx||'0'), ty = parseFloat(el.dataset.ty||'0');
+  const sc = +document.getElementById('slBtnSz').value / 100;
+  el.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`;
+}
+function applyLayout(){
+  const d = +document.getElementById('slDepth').value;
+  document.documentElement.style.setProperty('--depth', d+'px');
+  document.querySelectorAll('.draggable').forEach(applyTransform);
+  savePrefs();
+}
+function resetLayout(){
+  document.getElementById('slBtnSz').value = 100;
+  document.getElementById('slDepth').value = 7;
+  document.getElementById('slHapticGlob').value = 70;
+  ['slBtnSz','slDepth','slHapticGlob'].forEach(id=>document.getElementById(id).dispatchEvent(new Event('input')));
+  document.querySelectorAll('.draggable').forEach(el=>{ el.dataset.tx=0; el.dataset.ty=0; });
+  applyLayout();
+  showToast('Tamanho & 3D restaurado');
+}
+
+function savePrefs(){
+  const pos = {};
+  document.querySelectorAll('.draggable').forEach(el=>{ pos[el.dataset.did]=[parseFloat(el.dataset.tx||'0'),parseFloat(el.dataset.ty||'0')]; });
+  try{
+    localStorage.setItem('gu_v9_tvpair', JSON.stringify({
+      trigProfiles,
+      pairIpPort: document.getElementById('pairIpPort').value,
+      pairTvNumber: document.getElementById('pairTvNumber').value,
+      tvIp: document.getElementById('tvIp').value,
+      tvPort: document.getElementById('tvPort').value,
+      btn: document.getElementById('slBtnSz').value,
+      depth: document.getElementById('slDepth').value,
+      pos
+    }));
+  }catch(e){}
+}
+function loadPrefs(){
+  try{
+    const raw = localStorage.getItem('gu_v9_tvpair');
+    if(!raw) return;
+    const p = JSON.parse(raw);
+    if(p.pairIpPort) document.getElementById('pairIpPort').value = p.pairIpPort;
+    if(p.pairTvNumber) document.getElementById('pairTvNumber').value = p.pairTvNumber;
+    if(p.tvIp) document.getElementById('tvIp').value = p.tvIp;
+    if(p.tvPort) document.getElementById('tvPort').value = p.tvPort;
+    if(p.btn) document.getElementById('slBtnSz').value = p.btn;
+    if(p.depth) document.getElementById('slDepth').value = p.depth;
+    if(p.pos){
+      document.querySelectorAll('.draggable').forEach(el=>{
+        const xy=p.pos[el.dataset.did]; if(xy){ el.dataset.tx=xy[0]; el.dataset.ty=xy[1]; }
+      });
+    }
+    ['slBtnSz','slDepth'].forEach(id=>document.getElementById(id).dispatchEvent(new Event('input')));
+    applyLayout();
+  }catch(e){}
+}
+loadPrefs();
+refreshLocalIp();
+</script>
+</body>
+</html>
