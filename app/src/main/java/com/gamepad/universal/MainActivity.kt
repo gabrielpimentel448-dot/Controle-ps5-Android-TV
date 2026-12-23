@@ -113,7 +113,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pushStatusToJs(msg: String, mode: String) {
-        val safeMsg = msg.replace("\", "\\").replace("'", "\'")
+        val safeMsg = msg.replace("\\", "\\\\").replace("\"", "\\\"").replace("'", "\\'")
         runOnUiThread {
             if (::webView.isInitialized) {
                 webView.evaluateJavascript("window.onNativeStatus && window.onNativeStatus('$safeMsg','$mode');", null)
@@ -122,7 +122,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pushPairStatusToJs(connected: Boolean, paired: Boolean, msg: String) {
-        val safeMsg = msg.replace("\", "\\").replace("'", "\'")
+        val safeMsg = msg.replace("\\", "\\\\").replace("\"", "\\\"").replace("'", "\\'")
         val modeTag = if (paired) "wifi" else if (connected) "connecting" else "off"
         runOnUiThread {
             if (::webView.isInitialized) {
