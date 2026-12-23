@@ -1,4 +1,4 @@
-name: Compilar APK Android 11 (Game Universe Controle V8 Pro)
+name: Compilar APK Android 11 (Game Universe Controle V9 Pro)
 
 on:
   push:
@@ -26,11 +26,32 @@ jobs:
       - name: Compilar APK Debug (Android 11)
         run: gradle assembleDebug --stacktrace
 
-      - name: Renomear APK final
-        run: cp app/build/outputs/apk/debug/app-debug.apk GameUniverse_Controle_V8_Pro_Android11.apk
+      - name: Renomear APK Debug final
+        run: cp app/build/outputs/apk/debug/app-debug.apk GameUniverse_Controle_V9_Pro_Android11.apk
 
-      - name: Disponibilizar APK para download
+      - name: Disponibilizar APK Debug para download
         uses: actions/upload-artifact@v4
         with:
-          name: GameUniverse-Controle-V8-Pro-Android11-APK
-          path: GameUniverse_Controle_V8_Pro_Android11.apk
+          name: GameUniverse-Controle-V9-Pro-Android11-APK
+          path: GameUniverse_Controle_V9_Pro_Android11.apk
+
+      - name: Compilar APK Release assinado (se Secrets estiverem configurados)
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          KEYSTORE_PATH="$RUNNER_TEMP/release.jks" gradle assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk GameUniverse_Controle_V9_Pro_Release.apk
+
+      - name: Disponibilizar APK Release para download
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameUniverse-Controle-V9-Pro-Release-APK
+          path: GameUniverse_Controle_V9_Pro_Release.apk

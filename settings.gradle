@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "GameUniverseControleV8Pro"
+rootProject.name = "GameUniverseControleV9Pro"
 include ':app'
