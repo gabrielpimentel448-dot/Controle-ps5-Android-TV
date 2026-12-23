@@ -1,15 +1,29 @@
-name: Compilar APK Android 11 (Game Universe Controle V9 Pro)
+name: Compilar e Publicar APK (Game Universe Controle V9 Pro)
 
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
+    tags:
+      - v*
+  pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
 
 jobs:
   build:
+    name: Build APK Android 11
     runs-on: ubuntu-latest
+
     steps:
-      - name: Baixar codigo
+      - name: Clonar repositório
         uses: actions/checkout@v4
 
       - name: Configurar Java 17
@@ -18,7 +32,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Configurar Gradle
+      - name: Configurar Gradle 8.2
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.2'
@@ -26,32 +40,54 @@ jobs:
       - name: Compilar APK Debug (Android 11)
         run: gradle assembleDebug --stacktrace
 
-      - name: Renomear APK Debug final
+      - name: Renomear APK Debug
         run: cp app/build/outputs/apk/debug/app-debug.apk GameUniverse_Controle_V9_Pro_Android11.apk
 
-      - name: Disponibilizar APK Debug para download
+      - name: Disponibilizar APK Debug nos Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: GameUniverse-Controle-V9-Pro-Android11-APK
           path: GameUniverse_Controle_V9_Pro_Android11.apk
 
-      - name: Compilar APK Release assinado (se Secrets estiverem configurados)
-        if: ${{ env.KEYSTORE_BASE64 != '' }}
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          KEYSTORE_PATH="$RUNNER_TEMP/release.jks" gradle assembleRelease --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk GameUniverse_Controle_V9_Pro_Release.apk
+      - name: Compilar APK Release
+        if: startsWith(github.ref, 'refs/tags/') && github.repository == 'gabrielpimentel448-dot/Controle-ps5-Android-TV'
+        run: gradle assembleRelease --stacktrace
 
-      - name: Disponibilizar APK Release para download
-        if: ${{ env.KEYSTORE_BASE64 != '' }}
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        uses: actions/upload-artifact@v4
+      - name: Preparar metadados da Release
+        if: startsWith(github.ref, 'refs/tags/') && github.repository == 'gabrielpimentel448-dot/Controle-ps5-Android-TV'
+        run: |
+          VERSION_TAG="${GITHUB_REF#refs/tags/}"
+          echo "VERSION_TAG=${VERSION_TAG}" >> "$GITHUB_ENV"
+          if [[ "$VERSION_TAG" == *beta* ]] || [[ "$VERSION_TAG" == *alpha* ]]; then
+            echo "IS_PRERELEASE=true" >> "$GITHUB_ENV"
+          else
+            echo "IS_PRERELEASE=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Assinar APK Release
+        id: sign_app
+        if: startsWith(github.ref, 'refs/tags/') && github.repository == 'gabrielpimentel448-dot/Controle-ps5-Android-TV'
+        uses: r0adkll/sign-android-release@v1
         with:
-          name: GameUniverse-Controle-V9-Pro-Release-APK
-          path: GameUniverse_Controle_V9_Pro_Release.apk
+          releaseDirectory: app/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.KEYSTORE_BASE64 }}
+          alias: ${{ secrets.KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
+        env:
+          BUILD_TOOLS_VERSION: "33.0.2"
+
+      - name: Criar Release no GitHub
+        if: startsWith(github.ref, 'refs/tags/') && github.repository == 'gabrielpimentel448-dot/Controle-ps5-Android-TV'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.VERSION_TAG }}
+          name: "Game Universe Controle ${{ env.VERSION_TAG }}"
+          generate_release_notes: true
+          files: |
+            ${{ steps.sign_app.outputs.signedReleaseFile }}
+            GameUniverse_Controle_V9_Pro_Android11.apk
+          draft: false
+          prerelease: ${{ env.IS_PRERELEASE }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
