@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity() {
         android.util.Log.i("GameUniverse", "Wi-Fi automatico ($inetTag): $localIp")
         autoWifi.startAutoDiscoverTv { tv ->
             runOnUiThread {
+                CtrlHudOverlayHelper.markConnected(this@MainActivity, tv.tvNumber)
                 android.widget.Toast.makeText(
                     this@MainActivity,
                     "TV ${tv.tvNumber} conectada automaticamente (${tv.ip})",
@@ -82,6 +83,7 @@ class MainActivity : AppCompatActivity() {
         hideSystemUI()
         setContentView(R.layout.activity_main)
 
+        CtrlHudOverlayHelper.attach(this)
         haptic = DualSenseHapticEngine(this)
         conn = ConnectionManager(this, true).apply {
             onStatus = { msg, modeTag -> pushStatusToJs(msg, modeTag) }
