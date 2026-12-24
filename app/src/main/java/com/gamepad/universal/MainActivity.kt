@@ -36,6 +36,10 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        BluetoothPermissionHelper.requestIfNeeded(this)
+        DeepLinkPairHelper.parse(intent)?.let { parsed ->
+            android.util.Log.i("GameUniverse", "DeepLink ps5pair recebido: ${parsed.hostPort} (${parsed.tvNumber})")
+        }
         supportActionBar?.hide()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemUI()
