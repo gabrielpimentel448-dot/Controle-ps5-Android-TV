@@ -96,7 +96,7 @@ class PhoneAutoWifiEngine(private val context: Context) {
                         val msg = String(resp.data, 0, resp.length, Charsets.UTF_8).trim()
                         if (msg.startsWith("PHILCO_TV_V8_PRO_OK")) {
                             val tokens = msg.split("|")
-                            val ip = if (tokens.size >= 2 && tokens[1].isNotBlank()) tokens[1] else resp.address.hostAddress ?: continue
+                            val ip = if (tokens.size >= 2 && tokens[1].isNotBlank()) tokens[1] else resp.address.hostAddress ?: return@use
                             val port = tokens.getOrNull(2)?.toIntOrNull() ?: 5000
                             val tvNum = tokens.getOrNull(3)?.ifBlank { "TV-40" } ?: "TV-40"
                             val code = tokens.getOrNull(4)?.filter { it.isDigit() } ?: ""
