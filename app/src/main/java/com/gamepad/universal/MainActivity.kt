@@ -37,6 +37,43 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         BluetoothPermissionHelper.requestIfNeeded(this)
+
+        val autoWifi = PhoneAutoWifiEngine(this)
+        val localIp = autoWifi.getLocalWifiIp()
+        val inetTag = if (autoWifi.hasInternet()) "Internet OK" else "Rede Local"
+        android.util.Log.i("GameUniverse", "Wi-Fi automatico ($inetTag): $localIp")
+        autoWifi.startAutoDiscoverTv { tv ->
+            runOnUiThread {
+                android.widget.Toast.makeText(
+                    this@MainActivity,
+                    "TV ${tv.tvNumber} conectada automaticamente (${tv.ip})",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                try {
+                    if (::webView.isInitialized) {
+                        val js = "try{window.onTvAutoDiscovered&&window.onTvAutoDiscovered('${tv.ip}',${tv.port},'${tv.tvNumber}','${tv.pairCode}');" +
+                            "window.onTvPairStatus&&window.onTvPairStatus(true,true,'TV ${tv.tvNumber} (${tv.ip})');" +
+                            "document.querySelectorAll('#pairModal,#wifiModal,.pair-modal,.manual-ip-modal').forEach(function(e){e.style.display='none';});}catch(e){}"
+                        webView.evaluateJavascript(js, null)
+                    }
+                } catch (_: Exception) {}
+                try {
+                    val connField = this@MainActivity.javaClass.declaredFields.firstOrNull {
+                        it.name.contains("tvPairing", true) || it.name.contains("connectionManager", true)
+                    }
+                    connField?.isAccessible = true
+                    val targetObj = connField?.get(this@MainActivity)
+                    if (targetObj != null) {
+                        val pairMethod = targetObj.javaClass.methods.firstOrNull {
+                            (it.name.contains("pair", true) || it.name.contains("connect", true)) && it.parameterTypes.size == 3
+                        }
+                        if (pairMethod != null) {
+                            pairMethod.invoke(targetObj, tv.ip, tv.tvNumber, tv.pairCode)
+                        }
+                    }
+                } catch (_: Exception) {}
+            }
+        }
         DeepLinkPairHelper.parse(intent)?.let { parsed ->
             android.util.Log.i("GameUniverse", "DeepLink ps5pair recebido: ${parsed.hostPort} (${parsed.tvNumber})")
         }
