@@ -405,4 +405,31 @@ class MainActivity : AppCompatActivity() {
         tvPairing.disconnect()
         conn.stop()
     }
+
+    override fun onPostCreate(savedInstanceState: android.os.Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        attachCtrlWifiButton()
+    }
+
+    private fun attachCtrlWifiButton() {
+        try {
+            val btn = android.widget.Button(this).apply {
+                text = "📶 Wi-Fi"
+                textSize = 11f
+                setTextColor(android.graphics.Color.WHITE)
+                setBackgroundColor(android.graphics.Color.parseColor("#B30A6E7A"))
+                setOnClickListener { CtrlWifiSelectorHelper.showWifiDialog(this@MainActivity) }
+            }
+            val lp = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.BOTTOM or android.view.Gravity.END
+            ).apply {
+                setMargins(0, 0, 20, 20)
+            }
+            addContentView(btn, lp)
+        } catch (_: Exception) {
+        }
+    }
+
 }

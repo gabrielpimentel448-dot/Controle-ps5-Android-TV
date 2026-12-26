@@ -38,7 +38,7 @@ object CtrlHudOverlayHelper {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             ).apply { topMargin = dp(activity, 8) }
         }
 
